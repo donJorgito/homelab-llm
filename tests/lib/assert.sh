@@ -10,7 +10,7 @@
 #   info "msg"   — neutral status line on stderr
 #   pass "msg"   — green PASS line on stderr
 #   fail "msg"   — red   FAIL line on stderr, then exit 1
-#   load_env     — sources .env from the repo root if present
+#   load_env     — sources $HOMELAB_ENV_FILE, else .env from the repo root if present
 #
 # Colors are auto-disabled when stderr is not a TTY or when NO_COLOR is set.
 
@@ -48,7 +48,7 @@ fail() {
 # load_env [path-to-.env]
 # Sources the given .env (default: <repo-root>/.env) if it exists. Silent if not.
 load_env() {
-  local env_file="${1:-}"
+  local env_file="${1:-${HOMELAB_ENV_FILE:-}}"
   if [ -z "${env_file}" ]; then
     # Resolve repo root as the parent of tests/
     local script_dir

@@ -1,6 +1,6 @@
 # ADR-0003: Use aider as the CLI agentic client (not OpenCode)
 
-- Status: Accepted
+- Status: Superseded by [ADR-0007](0007-opencode-as-agentic-client.md) (2026-12-22) — OpenCode now works with structured-tool-call models; aider remains supported
 - Date: 2026-06-08
 - Deciders: donJorgito (Owner)
 

@@ -53,27 +53,15 @@ jobs:
       - name: Install pre-commit
         run: pip install pre-commit==4.0.1
       - name: Install system-level hook binaries
-        # Two hooks (markdownlint, dotenv-linter) use `language: system` because
-        # their npm/Docker variants conflict with our local Node version (see
-        # `.pre-commit-config.yaml` rationale). The ubuntu-24.04 runner does not
-        # ship them, so install via apt + npm here. Versions pinned to the same
-        # ones used in local dev (markdownlint-cli 0.48, dotenv-linter 4.0.0).
-        run: |
-          set -euo pipefail
-          # markdownlint-cli via npm (CI runner has Node 22)
-          sudo npm install -g markdownlint-cli@0.48.0
-          # dotenv-linter via official install script, pinned to v4.0.0
-          curl -fsSL https://raw.githubusercontent.com/dotenv-linter/dotenv-linter/master/install.sh \
-            | sudo sh -s -- -b /usr/local/bin v4.0.0
-          # Verify both are reachable
-          markdownlint --version
-          dotenv-linter --version
+        # markdownlint and dotenv-linter run as `language: system` hooks (see
+        # .pre-commit-config.yaml). Pinned install logic lives in the script.
+        run: scripts/ci/install-hook-binaries.sh
       - name: Run pre-commit on all files
         run: pre-commit run --all-files --show-diff-on-failure
 
   # ---------------------------------------------------------------------------
   # scripts-validate — extra checks for the shell-heavy parts of this repo.
-  # Validates: syntax, set -euo pipefail presence, shellcheck severity.
+  # Validates: bash syntax and the set -euo pipefail safety prelude.
   # ---------------------------------------------------------------------------
   scripts-validate:
     name: Scripts validate (syntax + safety prelude)
@@ -81,30 +69,5 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Bash syntax check
-        run: |
-          set -euo pipefail
-          fail=0
-          while IFS= read -r -d '' file; do
-            if ! bash -n "$file"; then
-              echo "::error file=$file::bash syntax error"
-              fail=1
-            fi
-          done < <(find scripts tests -type f -name '*.sh' -print0)
-          exit "$fail"
-      - name: Verify set -euo pipefail in every executable shell script
-        # Library files under scripts/lib/ and tests/lib/ are sourced by other
-        # scripts, never executed standalone. They must NOT carry their own
-        # `set -euo pipefail` because that would override the caller's options.
-        # The check therefore excludes those library directories.
-        run: |
-          set -euo pipefail
-          fail=0
-          while IFS= read -r -d '' file; do
-            if ! grep -qE '^set -[a-zA-Z]*e[a-zA-Z]*u[a-zA-Z]*o pipefail|^set -euo pipefail' "$file"; then
-              echo "::error file=$file::missing 'set -euo pipefail' safety prelude"
-              fail=1
-            fi
-          done < <(find scripts tests -type f -name '*.sh' \
-                     -not -path '*/lib/*' -print0)
-          exit "$fail"
+      - name: Syntax + set -euo pipefail check
+        run: scripts/ci/validate-scripts.sh

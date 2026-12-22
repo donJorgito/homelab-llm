@@ -1,6 +1,6 @@
 # ADR-0001: Ollama as the inference engine
 
-- Status: Accepted
+- Status: Accepted — installation method and pinning deviation superseded by [ADR-0006](0006-pinned-ollama-040-from-release-tarball.md) (2026-12-22)
 - Date: 2026-06-08
 - Deciders: donJorgito (Owner)
 

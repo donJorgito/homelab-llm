@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-06-08
 - Deciders: donJorgito (Owner)
+- Note (2026-12-22): roadmap versions were renumbered in v0.2.0 — RPi gateway is now v0.3, Ethernet v0.4 and WoL v0.5. The text below keeps the original numbering.
 
 ## Context
 

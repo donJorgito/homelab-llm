@@ -1,6 +1,6 @@
 # ADR-0004: Qwen2.5-Coder 7B as the default model + 3B fallback
 
-- Status: Accepted
+- Status: Superseded in part by [ADR-0008](0008-nemotron-bolt-default-qwen35-fast.md) (2026-12-22) — Qwen2.5-Coder 7B remains the aider default only
 - Date: 2026-06-08
 - Deciders: donJorgito (Owner)
 

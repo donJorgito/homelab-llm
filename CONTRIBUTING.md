@@ -15,7 +15,7 @@ This repository follows the engineering practices documented in [`docs/complianc
   - `feat(scripts): add bench-toolcall harness for arbitrary model tag`
   - `fix(uninstall): remove stale fstab entry when mountpoint already gone`
   - `chore(deps): bump actions/checkout to <pinned-sha>`
-  - `docs(roadmap): defer Renovate to v0.2 with rationale`
+  - `docs(roadmap): defer Renovate to v0.2.1 with rationale`
   - `ci(workflow): cache pre-commit hooks across runs`
 - All code must pass linting, secret scanning, and the repo test suite before opening a PR. Run `pre-commit run --all-files` locally before pushing — failing in local is free, failing in CI burns minutes and breaks flow.
 - Pin all dependency versions explicitly to a commit SHA where possible — this is rule R7 in `docs/compliance-checklist.md`. `@v4` and `@latest` are not acceptable for GitHub Actions or pre-commit hooks. The runtime components Ollama and aider are an explicit, documented exception (see README "Deviations" section).
@@ -37,7 +37,7 @@ This repository follows the engineering practices documented in [`docs/complianc
 This is a single-maintainer personal repository. The project's approval scaling:
 
 - **Self-review acceptable.** The Owner reviews their own PRs given the single-maintainer scope. The discipline that protects quality here is *time delay*: open the PR, sleep on it, re-read with fresh eyes the next day, then merge.
-- **CI must pass before merge.** Branch protection on `main` enforcing required status checks is configured at v0.1.1 (deferred from v0.1.0 first push — see [`docs/roadmap.md`](docs/roadmap.md)). Until then, the maintainer manually verifies CI is green before clicking merge.
+- **CI must pass before merge.** Branch protection on `main` requires a pull request and the three CI checks (secret scan, lint, scripts validate) since v0.2.0.
 - **Conventional Commits validated** by `commitlint` or equivalent regex pre-commit hook on every push.
 - **Major version bumps** (e.g., breaking changes to script flag conventions, `.env` schema changes that break existing setups) still warrant an explicit reflection before merge: open the PR, write a clear migration note in the description, update the CHANGELOG with `### Changed` and a migration paragraph, then merge.
 - External contributors: please open an issue first to discuss scope before submitting a PR. Given the personal-homelab nature of the project, breaking changes that suit one operator may not suit others.
@@ -47,8 +47,8 @@ This is a single-maintainer personal repository. The project's approval scaling:
 This repository uses the following bots, configured in `.github/`:
 
 - **Dependabot** (`.github/dependabot.yml`): weekly check for updates to GitHub Actions used in `.github/workflows/ci.yml`. Auto-merge is **not** enabled — every PR is reviewed manually because the personal-repo scale doesn't justify the auto-merge governance overhead.
-- **Renovate**: not configured at v0.1.0. Scheduled for **v0.2** to manage pre-commit hook version pins and any future runtime deps. Rationale for the deferral and the v0.2 plan are in [`docs/roadmap.md`](docs/roadmap.md).
-- **Semantic Release / release-please**: not configured at v0.1.0. CHANGELOG is maintained manually per [Keep a Changelog](https://keepachangelog.com/). Automated releases are scheduled for **v0.2** alongside Renovate.
+- **Renovate**: not configured. Scheduled for **v0.2.1** to manage pre-commit hook version pins. See [`docs/roadmap.md`](docs/roadmap.md).
+- **Semantic Release / release-please**: not configured. CHANGELOG is maintained manually per [Keep a Changelog](https://keepachangelog.com/), and each version gets a git tag plus a published GitHub Release. Automated releases are scheduled for **v0.2.1**.
 
 ## AI-Assisted Development
 
@@ -72,7 +72,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 These standards are mandatory for this repository and override any default AI-assistant convention to the contrary:
 
-- **Mandatory `Co-Authored-By` trailer.** All AI-generated commits in this repo MUST include `Co-Authored-By: Claude <noreply@anthropic.com>` (or the equivalent trailer for the AI used) in the commit body. This is non-negotiable, applies to one-line `chore:` commits as much as to feature work, and is enforced by self-discipline (no automated check at v0.1.0 — adding a `commit-msg` hook to assert this is on the v0.1.1 wishlist).
+- **Mandatory `Co-Authored-By` trailer.** All AI-generated commits in this repo MUST include `Co-Authored-By: Claude <noreply@anthropic.com>` (or the equivalent trailer for the AI used) in the commit body. This is non-negotiable, applies to one-line `chore:` commits as much as to feature work, and is enforced by self-discipline: a `commit-msg` hook cannot tell AI-assisted commits from manual ones, so the trailer is checked at PR review instead.
 - **Diff review before commit.** Before delegating implementation to Claude Code (or any AI), the contributor must confirm understanding of the proposed change by reviewing the diff in full *before commit*. "Run it and see if tests pass" is not a substitute for understanding what the AI just wrote. If the diff is too large to review meaningfully in one sitting, ask the AI to split it.
 - **Same gates, no exceptions.** AI-generated code follows the project's engineering practices identically to human code. There is no "this is just a quick thing" exception. If the AI proposes a shortcut that would violate rule R4 (hardcoded values), R5 (logic in CI), R7 (unpinned versions), or any other rule, reject it and have the AI redo the work compliantly.
 - **No AI-generated mandatory files without project-context review.** When asking an AI to draft governance files, point it at the existing files in this repo as the source of truth — not at general knowledge. Do not accept "I drafted this from general knowledge".

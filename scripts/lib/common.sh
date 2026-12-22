@@ -111,6 +111,8 @@ is_dry_run() {
 # Quotes preserved via "$@".
 dry_run_exec() {
     if is_dry_run; then
+        # Callers set IFS=$'\n\t'; join the words with spaces for display.
+        local IFS=' '
         printf '%s[DRY]%s %s\n' "${__C_YELLOW}" "${__C_RESET}" "$*"
         return 0
     fi
@@ -133,4 +135,35 @@ confirm() {
         y|Y|yes|YES) return 0 ;;
         *)           return 1 ;;
     esac
+}
+
+# -----------------------------------------------------------------------------
+# die MESSAGE — log an error and exit 1.
+# -----------------------------------------------------------------------------
+die() {
+    log_error "$*"
+    exit 1
+}
+
+# -----------------------------------------------------------------------------
+# write_root_file PATH CONTENT — install CONTENT at PATH as root:root 0644.
+# Keeps a timestamped .bak of any previous file. Honours DRY_RUN.
+# -----------------------------------------------------------------------------
+write_root_file() {
+    local path="$1" content="$2" tmp backup
+    if is_dry_run; then
+        printf '%s[DRY]%s would write %s with content:\n' "${__C_YELLOW}" "${__C_RESET}" "${path}"
+        printf '%s\n' "${content}" | sed 's/^/         /'
+        return 0
+    fi
+    if sudo test -f "${path}"; then
+        backup="${path}.bak.$(date -u +%Y%m%dT%H%M%SZ)"
+        sudo cp -a "${path}" "${backup}"
+        log_info "Backed up previous ${path} to ${backup}"
+    fi
+    tmp="$(mktemp)"
+    printf '%s\n' "${content}" >"${tmp}"
+    sudo install -m 0644 -o root -g root "${tmp}" "${path}"
+    rm -f "${tmp}"
+    log_info "Wrote ${path}"
 }

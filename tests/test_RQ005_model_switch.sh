@@ -18,7 +18,7 @@ load_env
 OLLAMA_HOST="${OLLAMA_HOST:-192.0.2.143}"
 OLLAMA_PORT="${OLLAMA_PORT:-11434}"
 OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://${OLLAMA_HOST}:${OLLAMA_PORT}}"
-OLLAMA_MODELS="${OLLAMA_MODELS:-qwen2.5-coder:7b,qwen2.5-coder:3b}"
+OLLAMA_MODELS="${OLLAMA_MODELS:-qwen3.5:4b,hf.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB:Q4_K_M}"
 PER_REQUEST_TIMEOUT="${PER_REQUEST_TIMEOUT:-60}"
 
 command -v curl >/dev/null 2>&1 || fail "curl is required but not installed"

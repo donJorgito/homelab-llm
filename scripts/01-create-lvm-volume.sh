@@ -23,9 +23,10 @@ source "${REPO_ROOT}/scripts/lib/common.sh"
 # shellcheck source=lib/confirm.sh
 source "${REPO_ROOT}/scripts/lib/confirm.sh"
 
-if [[ -f "${REPO_ROOT}/.env" ]]; then
-    # shellcheck disable=SC1091
-    source "${REPO_ROOT}/.env"
+ENV_FILE="${HOMELAB_ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${ENV_FILE}"
 fi
 
 # Defaults (preserve any value coming from .env / environment).
@@ -170,7 +171,7 @@ fi
 
 log_step "Step 7: chown is deferred"
 log_info "chown ${LV_MOUNT_POINT} -> ollama:ollama happens in 02-install-ollama.sh"
-log_info "(the 'ollama' user is created by the upstream install script)."
+log_info "(the 'ollama' user is created by 02-install-ollama.sh)."
 
 log_step "Final status"
 if ! is_dry_run; then

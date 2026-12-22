@@ -1,0 +1,4 @@
+# Qwen3.5 4B with a 32K context window, sized for OpenCode (ADR-0007, ADR-0008).
+# Created by scripts/06-create-model-variants.sh as Ollama model "q35-4b-32k".
+FROM qwen3.5:4b
+PARAMETER num_ctx 32768
