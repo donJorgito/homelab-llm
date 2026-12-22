@@ -100,7 +100,7 @@ Working directory: a clean `/tmp/aider-shakedown/` with `git init`, an initial `
 
 - 📌 Run pytest after **every** aider turn and feed the failure output back as the next prompt. The model fixes much faster with a real traceback than with hand-summarized symptoms.
 - 📌 For complex refactors, slice them into smaller turns — one concept at a time. A single "refactor X to enum and keep backward-compat and update tests" turn is at the edge of what 7B can hold coherently.
-- 📌 Consider `aider --architect` (planner + editor with two models — e.g. 7B planning + 3B editing) for multi-file work. On the v0.5 roadmap.
+- 📌 Consider `aider --architect` (planner + editor with two models — e.g. 7B planning + 3B editing) for multi-file work. On the v0.6 roadmap.
 
 ## Reproducibility
 
@@ -120,3 +120,12 @@ The honest takeaway is balanced: the local stack is viable as a **complement** t
 - workflows where the cost of a cloud subscription dominates.
 
 For tight feedback loops or refactors where intent comprehension matters, cloud Claude Code remains the right tool. The two stacks coexist; they don't compete one-to-one.
+
+## Addendum (2026-12-22): OpenCode shakedown
+
+Six months later the agentic side was re-tested with OpenCode 1.16.2 on Ollama 0.40.25 (see [ADR-0007](decisions/0007-opencode-as-agentic-client.md)):
+
+- **Single task** — Qwen3.5 4B (`q35-4b-32k`) created a module plus its unittest, ran the tests, fixed the one that failed and finished green in 97 s.
+- **Two-phase task** (`scripts/bench/bench-agentic.sh`) — Nemotron Bolt (`bolt-32k`) passed 2/2 runs in 16–19 minutes; Qwen3.5 4B failed 2/2. Details in [benchmarks](benchmarks.md).
+
+The difference from June is that the client now runs the tests itself and reacts to failures, which aider's edit formats cannot do. The same caveat still applies: review what the model reports as done, because a small model can declare success early.

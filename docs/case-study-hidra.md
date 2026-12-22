@@ -14,7 +14,7 @@ The target machine is a desktop tower originally assembled around 2014 and repur
 - **Storage:** 7.28 TiB raw in volume group `vg0`, 6.03 TiB unallocated extents available.
 - **Network:** `eno1` (cabled) administratively DOWN — no Ethernet drop reaches the room. Connectivity is via a
   USB WiFi adapter (`wlx5091XXXXXXXX`).
-- **OS:** Ubuntu 24.04.4 LTS, kernel 6.8.0-110.
+- **OS:** Ubuntu 24.04.4 LTS, kernel 6.8.0-110 in June 2026; 6.8.0-155 since the 2026-12 upgrade.
 - **NVIDIA driver:** 580.159.03 with CUDA 13.0 in userspace; the Ollama 0.30.6 binary auto-detects cc 5.2 and falls
   back to its `cuda_v12` build (the `cuda_v13` build is compiled with `archs="[750 800 860 ...]"` and refuses cc < 7.5).
 
@@ -120,6 +120,35 @@ models, the client with the smallest, most focused system prompt wins. Tool-rich
 frontier-model contexts saturate the cognitive window of a 2–8 B model long before the user message is
 even processed.
 
+## Six months later: OpenCode revisited (2026-12)
+
+ADR-0003 said OpenCode would be reconsidered when a suitable model appeared. In December 2026 a new generation of
+small models arrived, and the question was reopened with the same method: measure first, then decide.
+
+- **Upgrade without breaking the GPU.** Ollama 0.40's `cuda_v13` backend no longer lists Maxwell, and the upstream
+  installer can pull a newer NVIDIA driver — while the 580 branch is the last one that supports the GTX 970. The
+  release tarball was tested first as an isolated instance on another port with a copy of the manifests, which
+  showed the `cuda_v12` fallback still detects the card (cc 5.2). Only then was it installed as the service, with
+  the old binary kept for rollback. That procedure became `scripts/02-install-ollama.sh` (ADR-0006).
+- **Two runtime flags mattered more than the upgrade.** 0.40 alone barely changed throughput; flash attention plus
+  a `q8_0` KV cache doubled Qwen3.5 4B to ~12 tok/s and made a 32K context fit.
+- **Structured tool calls, finally.** Qwen3.5 4B and Nemotron 3.5 Bolt E4B return `tool_calls[]`; Qwen2.5-Coder
+  still does not. The June diagnosis was right: it was the model, not the client.
+- **The "hang" was a context overflow.** OpenCode 1.16's system prompt plus tools is ~23.6K tokens. With the
+  server's 16K default the request overflowed (`ContextOverflowError`) and OpenCode looked frozen. 32K-context
+  variants of the two models fixed it (`models/*.Modelfile`, ADR-0007).
+- **Speed is not reliability.** On a two-phase task (module + tests, then a new function + re-test), Qwen3.5 4B
+  failed both runs: once it declared victory without re-running the tests and left two failing, once a side request
+  (the session title) sent it into a 15-minute reasoning loop and it never wrote the tests. Nemotron Bolt wrote a
+  to-do list, read before editing, re-ran the tests and finished green both times. Bolt became the default
+  (ADR-0008). Numbers in [benchmarks](benchmarks.md).
+- **A 35B MoE that does not fit — yet.** Qwen4-35B-A3B (3B active parameters) is the obvious next step, but its
+  small-memory mode offloads a lookup table to SSD and this host only has 5400 rpm disks. Deferred with explicit
+  exit criteria (ADR-0009).
+
+The June lesson still holds, refined: the client's prompt must fit the model's *context window*, and the model must
+speak the client's *tool protocol*. Once both are true, a tool-rich client works even on a 4 GB GPU.
+
 ## Shakedown — what aider can do
 
 Five chained tasks against a fresh Python project (create module → add tests → refactor enum → fix a bug
@@ -143,6 +172,10 @@ If you are building the same setup on different hardware, calibrate against thes
   3B → 7B step, and you stop paying the partial-offload tax.
 - **Less than 4 GB VRAM:** drop to the 3B model and stop trying to fit the 7B. Partial offload below 4 GB starts
   to feel like CPU inference.
+- **Maxwell-era GPU (cc < 7.5):** keep the NVIDIA driver on the 580 branch, install Ollama from the pinned tarball
+  rather than `install.sh`, and enable flash attention + `q8_0` KV cache.
+- **Agentic client:** check a model with `tests/test_RQ008_agentic_tool_calls.sh` before trying it in OpenCode — it
+  tells you in seconds whether tool calls are structured and the context is big enough.
 - **WiFi USB on the server is a dead end.** Latency is variable, USB drops on suspend break wake-on-LAN, and
   remote clients feel the jitter. Run a cable to the cabled NIC if at all possible.
 - **`aider --edit-format whole` is the validated pattern** for Qwen2.5-Coder. The `diff` format works on simple

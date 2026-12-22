@@ -11,9 +11,10 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/common.sh
 source "${REPO_ROOT}/scripts/lib/common.sh"
 
-if [[ -f "${REPO_ROOT}/.env" ]]; then
-    # shellcheck disable=SC1091
-    source "${REPO_ROOT}/.env"
+ENV_FILE="${HOMELAB_ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${ENV_FILE}"
 fi
 
 # Defaults.
@@ -23,7 +24,7 @@ LV_MOUNT_POINT="${LV_MOUNT_POINT:-/var/lib/ollama}"
 # OLLAMA_MODELS in .env is the comma-separated list of model tags to pull.
 # (NOT the OLLAMA_MODELS systemd env var, which is a path — that one lives
 # in OLLAMA_MODELS_DIR per 02-install-ollama.sh.)
-OLLAMA_MODELS="${OLLAMA_MODELS:-qwen2.5-coder:7b,qwen2.5-coder:3b}"
+OLLAMA_MODELS="${OLLAMA_MODELS:-qwen3.5:4b,hf.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB:Q4_K_M,qwen2.5-coder:7b}"
 DRY_RUN="${DRY_RUN:-no}"
 
 usage() {
@@ -39,7 +40,7 @@ Options:
 
 Env vars used:
   OLLAMA_BASE_URL  (default http://\${OLLAMA_HOST:-127.0.0.1}:\${OLLAMA_PORT})
-  OLLAMA_MODELS    (default qwen2.5-coder:7b,qwen2.5-coder:3b)
+  OLLAMA_MODELS    (default qwen3.5:4b, Nemotron 3.5 Bolt E4B Q4_K_M, qwen2.5-coder:7b)
   LV_MOUNT_POINT   (default /var/lib/ollama)
 EOF
 }

@@ -5,7 +5,7 @@
 # destructive bootstrap scripts; it asserts contracts that the scripts
 # must expose so a real reproducibility run is safe and predictable:
 #
-#   - Each scripts/00..05-*.sh file exists and has 'set -euo pipefail'.
+#   - Each scripts/00..09-*.sh file exists and has 'set -euo pipefail'.
 #   - Each script passes 'bash -n' (parser check, no execution).
 #   - Each script mentions a '--dry-run' flag (string match).
 #
@@ -26,11 +26,11 @@ if [ ! -d "${SCRIPTS_DIR}" ]; then
   fail "scripts/ directory not found at ${SCRIPTS_DIR}"
 fi
 
-# Collect 0[0-5]-*.sh deterministically without relying on shell glob behavior.
-mapfile -t SETUP_SCRIPTS < <(find "${SCRIPTS_DIR}" -maxdepth 1 -type f -name '0[0-5]-*.sh' | sort)
+# Collect 0[0-9]-*.sh deterministically without relying on shell glob behavior.
+mapfile -t SETUP_SCRIPTS < <(find "${SCRIPTS_DIR}" -maxdepth 1 -type f -name '0[0-9]-*.sh' | sort)
 
 if [ "${#SETUP_SCRIPTS[@]}" -eq 0 ]; then
-  fail "No setup scripts matching scripts/0[0-5]-*.sh were found"
+  fail "No setup scripts matching scripts/0[0-9]-*.sh were found"
 fi
 
 info "Found ${#SETUP_SCRIPTS[@]} setup script(s) to validate"

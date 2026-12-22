@@ -17,15 +17,17 @@ source "${REPO_ROOT}/scripts/lib/common.sh"
 # shellcheck source=lib/confirm.sh
 source "${REPO_ROOT}/scripts/lib/confirm.sh"
 
-if [[ -f "${REPO_ROOT}/.env" ]]; then
-    # shellcheck disable=SC1091
-    source "${REPO_ROOT}/.env"
+ENV_FILE="${HOMELAB_ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${ENV_FILE}"
 fi
 
 # Defaults.
 LV_VG_NAME="${LV_VG_NAME:-vg0}"
 LV_NAME="${LV_NAME:-lv-ollama}"
 LV_MOUNT_POINT="${LV_MOUNT_POINT:-/var/lib/ollama}"
+OLLAMA_PREFIX="${OLLAMA_PREFIX:-/usr/local}"
 DRY_RUN="${DRY_RUN:-no}"
 SKIP_CONFIRM="${SKIP_CONFIRM:-no}"
 FORCE_FLAG="${FORCE_FLAG:-no}"
@@ -78,9 +80,11 @@ cat <<EOF
 The following will be removed:
 
   Ollama service        : systemctl stop ollama && systemctl disable ollama
-  systemd override      : /etc/systemd/system/ollama.service.d/override.conf
+  systemd override      : /etc/systemd/system/ollama.service.d/override.conf (+ .bak copies)
+  systemd unit          : /etc/systemd/system/ollama.service (only if managed by homelab-llm)
   Ollama package        : sudo apt-get remove --purge -y ollama
-                          (falls back to /usr/local/bin/ollama removal if not apt)
+                          (falls back to removing ${OLLAMA_PREFIX}/bin/ollama, ${OLLAMA_PREFIX}/lib/ollama
+                           and the rollback copies ollama-<version> left by 02-install-ollama.sh)
   LV mount              : umount ${LV_MOUNT_POINT}
   fstab entry           : line referring to ${LV_DEV} or its UUID
   LV                    : lvremove ${LV_VG_NAME}/${LV_NAME}
@@ -117,6 +121,14 @@ OVERRIDE_FILE="${OVERRIDE_DIR}/override.conf"
 if sudo test -e "${OVERRIDE_FILE}"; then
     dry_run_exec sudo rm -f "${OVERRIDE_FILE}"
 fi
+# Backups written by write_root_file (scripts/lib/common.sh).
+while IFS= read -r bak; do
+    dry_run_exec sudo rm -f "${bak}"
+done < <(sudo find "${OVERRIDE_DIR}" -maxdepth 1 -name 'override.conf.bak.*' 2>/dev/null || true)
+UNIT_FILE="/etc/systemd/system/ollama.service"
+if sudo test -f "${UNIT_FILE}" && sudo grep -q 'Managed by homelab-llm' "${UNIT_FILE}"; then
+    dry_run_exec sudo rm -f "${UNIT_FILE}"
+fi
 if sudo test -d "${OVERRIDE_DIR}"; then
     # rmdir only if empty (after override.conf removal); ignore non-empty error.
     dry_run_exec sudo rmdir --ignore-fail-on-non-empty "${OVERRIDE_DIR}"
@@ -126,9 +138,17 @@ dry_run_exec sudo systemctl daemon-reload
 log_step "Step 5: Remove ollama package or binary"
 if command -v apt-get >/dev/null 2>&1 && dpkg -s ollama >/dev/null 2>&1; then
     dry_run_exec sudo apt-get remove --purge -y ollama
-elif [[ -x /usr/local/bin/ollama ]]; then
-    log_info "ollama not installed via apt; removing /usr/local/bin/ollama directly."
-    dry_run_exec sudo rm -f /usr/local/bin/ollama
+elif [[ -x "${OLLAMA_PREFIX}/bin/ollama" ]] || compgen -G "${OLLAMA_PREFIX}/bin/ollama-*" >/dev/null; then
+    log_info "ollama not installed via apt; removing the tarball install under ${OLLAMA_PREFIX}."
+    dry_run_exec sudo rm -f "${OLLAMA_PREFIX}/bin/ollama"
+    if sudo test -d "${OLLAMA_PREFIX}/lib/ollama"; then
+        dry_run_exec sudo rm -rf -- "${OLLAMA_PREFIX}/lib/ollama"
+    fi
+    # Rollback copies created by 02-install-ollama.sh on upgrade.
+    for old in "${OLLAMA_PREFIX}"/bin/ollama-* "${OLLAMA_PREFIX}"/lib/ollama-*; do
+        [[ -e "${old}" ]] || continue
+        dry_run_exec sudo rm -rf -- "${old}"
+    done
 else
     log_info "No ollama binary to remove."
 fi

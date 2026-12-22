@@ -12,9 +12,10 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "${REPO_ROOT}/scripts/lib/common.sh"
 
 # Source .env if present; tolerate absence.
-if [[ -f "${REPO_ROOT}/.env" ]]; then
-    # shellcheck disable=SC1091
-    source "${REPO_ROOT}/.env"
+ENV_FILE="${HOMELAB_ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${ENV_FILE}"
 fi
 
 # Defaults.
@@ -24,12 +25,18 @@ MIN_FREE_GB="${MIN_FREE_GB:-20}"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") [--help]
+Usage: $(basename "$0") [--dry-run] [--help]
 
 Non-destructive check that hidra (or any Linux+NVIDIA host) is ready to
 install Ollama, create the LVM volume and pull the configured models.
 
 Reports a checklist with PASS / FAIL per item; exits 1 on any FAIL.
+
+Options:
+  --dry-run   Accepted for interface uniformity with the other numbered
+              scripts (RQ003). This script never modifies the host, so the
+              flag changes nothing.
+  -h, --help  Show this help.
 
 Environment:
   OLLAMA_PORT      (default 11434) — port that Ollama will bind to
@@ -45,6 +52,7 @@ EOF
 # Argument parsing.
 for arg in "$@"; do
     case "${arg}" in
+        --dry-run) : ;; # read-only script: nothing to skip
         -h|--help) usage; exit 0 ;;
         *)
             log_error "Unknown argument: ${arg}"
@@ -136,9 +144,15 @@ log_step "Step 6: Ollama port availability"
 if command -v ss >/dev/null 2>&1; then
     # Match :PORT$ to avoid matching e.g. port 1143 when looking for 11434.
     if ss -tlnH 2>/dev/null | awk '{print $4}' | grep -Eq ":${OLLAMA_PORT}\$"; then
-        listener="$(ss -tlnp 2>/dev/null | awk -v p=":${OLLAMA_PORT}" '$4 ~ p {print; exit}')"
-        # Tolerate Ollama itself already listening (idempotent re-check).
-        if printf '%s' "${listener}" | grep -q 'ollama'; then
+        # Process names of other users' sockets are only visible to root,
+        # so try `sudo -n ss -p` first and fall back to the unprivileged view.
+        listener="$(sudo -n ss -tlnp 2>/dev/null | awk -v p=":${OLLAMA_PORT}\$" '$4 ~ p {print; exit}' || true)"
+        if [[ -z "${listener}" ]]; then
+            listener="$(ss -tlnp 2>/dev/null | awk -v p=":${OLLAMA_PORT}\$" '$4 ~ p {print; exit}')"
+        fi
+        # Tolerate Ollama itself already listening (idempotent re-check, RQ003).
+        if printf '%s' "${listener}" | grep -q 'ollama' \
+            || { ! printf '%s' "${listener}" | grep -q 'users:' && systemctl is-active --quiet ollama 2>/dev/null; }; then
             warn "Port ${OLLAMA_PORT} already in use by ollama (likely fine):"
             printf '         %s\n' "${listener}"
         else

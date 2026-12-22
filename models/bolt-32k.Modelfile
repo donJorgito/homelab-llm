@@ -1,0 +1,4 @@
+# NVIDIA Nemotron 3.5 Bolt E4B with a 32K context window, default OpenCode model (ADR-0008).
+# Created by scripts/06-create-model-variants.sh as Ollama model "bolt-32k".
+FROM hf.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB:Q4_K_M
+PARAMETER num_ctx 32768
