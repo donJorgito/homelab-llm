@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Compliance checklist: R9 (branch protection) and R10 (tags + releases) marked ✓ after the v0.2.0 release — protection is active on `main` and v0.1.0/v0.2.0 are published.
+
 See [`docs/roadmap.md`](docs/roadmap.md) for planned work (v0.2.1 housekeeping, v0.3 RPi gateway, v0.4+ Ethernet / WoL / model optimization).
 
 ## [0.2.0] - 2026-12-22
